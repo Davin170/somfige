@@ -23,12 +23,19 @@ function draw() {
   }
 }
 
+// o navegador só libera o áudio a partir de um toque
+for (const el of document.querySelectorAll('.btn, button')) el.addEventListener('click', () => ctx().resume());
+
+function stale() { outFile = null; $('result').hidden = true; }
+const autoMake = () => { if (!$('make').disabled) $('make').onclick(); };
+
 function refresh() {
   const len = isVideo() ? media.duration : audio ? audio.duration : 0;
   $('start').max = Math.max(0, len - 1) || 0;
   $('startOut').textContent = (+$('start').value).toFixed(1) + 's';
   $('durOut').textContent = (+$('dur').value).toFixed(1) + 's';
   $('make').disabled = busy || !media || (!isVideo() && !audio);
+  for (const id of ['videoFile', 'photoFile', 'audioFile', 'rec', 'start', 'dur', 'fx', 'top', 'bottom', 'fill']) $(id).disabled = busy;
   draw();
 }
 
@@ -38,7 +45,7 @@ async function decode(blob) {
 
 $('videoFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  say('Carregando vídeo…');
+  e.target.value = ''; stale(); say('Carregando vídeo…');
   const v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(f);
   try {
@@ -48,11 +55,12 @@ $('videoFile').onchange = async e => {
   v.onseeked = draw;
   try { audio = await decode(f); say(''); }
   catch { audio = null; say('Não achei som nesse vídeo: a figurinha sairá muda.'); }
-  refresh();
+  refresh(); autoMake();
 };
 
 $('photoFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
+  e.target.value = ''; stale();
   const img = new Image(); img.src = URL.createObjectURL(f);
   try { await img.decode(); } catch { return say('Não consegui abrir essa foto.'); }
   media = img; audio = null; $('audioBox').hidden = false; $('start').value = 0;
@@ -60,15 +68,19 @@ $('photoFile').onchange = async e => {
 };
 
 async function useAudio(blob) {
+  stale();
   try {
     audio = await decode(blob);
     $('start').value = 0;
     $('dur').value = Math.min(20, Math.max(1, audio.duration));
     say('Áudio pronto ✔');
-  } catch { say('Não consegui ler esse áudio.'); }
-  refresh();
+  } catch { audio = null; say('Não consegui ler esse áudio.'); }
+  refresh(); if (audio) autoMake();
 }
-$('audioFile').onchange = e => e.target.files[0] && useAudio(e.target.files[0]);
+$('audioFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (f) useAudio(f);
+};
 
 $('rec').onclick = async () => {
   if (recorder?.state === 'recording') return recorder.stop();
@@ -87,8 +99,8 @@ $('rec').onclick = async () => {
   setTimeout(() => r.state === 'recording' && r.stop(), 20000);
 };
 
-$('start').oninput = () => { if (isVideo()) media.currentTime = +$('start').value; refresh(); };
-for (const id of ['dur', 'top', 'bottom', 'fill']) $(id).oninput = refresh;
+$('start').oninput = () => { if (isVideo()) media.currentTime = +$('start').value; stale(); refresh(); };
+for (const id of ['dur', 'fx', 'top', 'bottom', 'fill']) $(id).oninput = () => { stale(); refresh(); };
 
 function connect(src, fx, dest) {
   const a = ctx();
@@ -113,7 +125,8 @@ $('make').onclick = async () => {
   busy = true; refresh(); $('result').hidden = true; say('Gravando… mantenha a tela aberta.');
   let src, timer;
   try {
-    await ctx().resume();
+    await Promise.race([ctx().resume(), new Promise(ok => setTimeout(ok, 1000))]);
+    if (ctx().state !== 'running') return say('Toque em "Criar de novo" para gerar com som.');
     if (isVideo()) {
       if (Math.abs(media.currentTime - start) > .05) {
         await new Promise(ok => { media.addEventListener('seeked', ok, { once: true }); media.currentTime = start; });
@@ -160,6 +173,6 @@ $('make').onclick = async () => {
 $('share').onclick = async () => {
   if (navigator.canShare?.({ files: [outFile] })) {
     try { await navigator.share({ files: [outFile] }); } catch {}
-  } else say('Toque em Baixar e anexe o vídeo no WhatsApp.');
+  } else say('Este navegador não compartilha arquivos. Toque em Baixar e anexe no WhatsApp.');
 };
 draw();

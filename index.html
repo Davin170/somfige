@@ -16,6 +16,7 @@ p{color:var(--mut);margin:6px 0 12px}
 section{background:var(--card);border:2px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:14px;margin:16px 0}
 button,.btn{font:600 1rem system-ui;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);padding:11px 14px;cursor:pointer;display:inline-block;text-align:center}
 .primary{background:var(--accent);color:#fff;width:100%}
+.zap{background:#25d366;color:#08240f;width:100%;font-size:1.15rem;padding:15px}
 button:disabled{opacity:.5}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 input[type=file]{display:none}
@@ -63,12 +64,14 @@ canvas,#result video{width:100%;aspect-ratio:1;border-radius:14px;background:#00
 <h2>3. Crie e envie</h2>
 <canvas id="cv" width="512" height="512"></canvas>
 <p></p>
-<button id="make" class="primary" type="button" disabled>⚡ Criar figurinha</button>
+<button id="make" class="primary" type="button" disabled>⚡ Criar de novo</button>
 <div id="status" role="status"></div>
 <div id="result" hidden>
 <video id="out" controls playsinline></video>
 <p></p>
-<div class="row"><button id="share" type="button">📲 Enviar</button><a id="download" class="btn">⬇️ Baixar</a></div>
+<button id="share" class="zap" type="button">📲 Enviar no WhatsApp</button>
+<p></p>
+<div class="row"><a id="download" class="btn">⬇️ Baixar</a></div>
 </div>
 </section>
 <p>Use só conteúdo seu ou que você tenha permissão para usar.</p>
